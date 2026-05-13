@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>MindCompanion++ — Mental Health Chat</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════ SIDEBAR ══════════════ -->
+  <aside id="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🌱</div>
+        <span class="logo-text">MindCompanion++</span>
+      </div>
+      <div class="streak-badge" id="streak-badge" title="Consecutive days of use">
+        🔥 <span id="streak-count">0</span> day(s)
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <button class="nav-btn active" id="nav-home" onclick="showView('chat')">
+        <span class="nav-icon">💬</span> Home
+      </button>
+      <button class="nav-btn" id="nav-journal" onclick="showView('journal')">
+        <span class="nav-icon">📓</span> Journal
+      </button>
+      <button class="nav-btn" id="nav-reminders" onclick="showView('reminders')">
+        <span class="nav-icon">⏰</span> Reminders
+      </button>
+      <button class="nav-btn" id="nav-profile" onclick="showView('profile')">
+        <span class="nav-icon">👤</span> Profile
+      </button>
+      <a class="nav-btn" href="/dashboard" style="text-decoration:none">
+        <span class="nav-icon">📊</span> Dashboard
+      </a>
+    </nav>
+
+    <!-- Mood tracker (chat view only) -->
+    <div class="sidebar-section" id="sidebar-mood">
+      <div class="section-label">Mood Tracker</div>
+      <div class="mood-card">
+        <div class="mood-row"><span class="mood-label-text">Stress</span><span class="mood-value" id="val-stress">—</span></div>
+        <div class="mood-bar-wrap"><div class="mood-bar stress" id="bar-stress" style="width:0%"></div></div>
+        <div class="mood-row" style="margin-top:8px"><span class="mood-label-text">Calm</span><span class="mood-value" id="val-calm">—</span></div>
+        <div class="mood-bar-wrap"><div class="mood-bar calm" id="bar-calm" style="width:0%"></div></div>
+        <div class="mood-row" style="margin-top:8px"><span class="mood-label-text">Sadness</span><span class="mood-value" id="val-sad">—</span></div>
+        <div class="mood-bar-wrap"><div class="mood-bar sad" id="bar-sad" style="width:0%"></div></div>
+        <div style="font-size:10px;color:var(--gray-600);margin-top:8px;text-align:center" id="mood-tracker-hint">Updates after your first message today</div>
+      </div>
+    </div>
+
+    <!-- Rich emotion analysis (chat view only) -->
+    <div class="sidebar-section" id="sidebar-rich-emotions">
+      <div class="section-label">Emotion Analysis</div>
+      <div id="rich-emotions-panel" style="display:none"></div>
+      <div id="rich-emotions-empty" style="font-size:11px;color:var(--gray-600);text-align:center;padding:8px 0">
+        Send a message to see your emotion profile
+      </div>
+    </div>
+
+    <!-- Tip of the day -->
+    <div class="sidebar-section" id="sidebar-tip">
+      <div class="section-label">Tip of the Day</div>
+      <div class="tip-card">
+        <div class="tip-title" id="tip-title">4-7-8 Breathing</div>
+        <p class="tip-body" id="tip-body">Inhale 4s, hold 7s, exhale 8s. Repeat 3 times.</p>
+      </div>
+    </div>
+
+    <!-- Weekly goal -->
+    <div class="sidebar-section" id="sidebar-goal">
+      <div class="section-label">Weekly Goal</div>
+      <div class="goal-card">
+        <div class="goal-title" id="goal-title">Reduce Stress</div>
+        <div class="goal-bar-wrap"><div class="goal-bar" id="goal-bar" style="width:0%"></div></div>
+        <div class="goal-meta" id="goal-meta">Loading...</div>
+      </div>
+    </div>
+
+    <!-- AI Prediction -->
+    <div class="sidebar-section" id="sidebar-predict">
+      <div class="section-label">AI Prediction</div>
+      <div class="predict-card">
+        <div class="predict-row"><span>Trend</span><span class="predict-badge stable" id="predict-trend">—</span></div>
+        <div class="predict-row"><span>Risk Score</span><span id="predict-risk" style="font-weight:700;font-size:11px;">—</span></div>
+      </div>
+    </div>
+
+    <!-- Daily check-in button -->
+    <div class="sidebar-section">
+      <div class="section-label">Daily Wellness</div>
+      <button onclick="openCheckin()" style="
+        width:100%;padding:9px 12px;
+        background:linear-gradient(135deg,var(--lavender),var(--lavender-mid));
+        color:white;border:none;border-radius:var(--radius-md);
+        font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);
+        box-shadow:0 2px 8px rgba(124,77,204,0.25);
+        transition:transform .2s,box-shadow .2s;
+      " onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform=''">
+        🌅 Daily Check-in
+      </button>
+    </div>
+
+    <!-- Crisis link -->
+    <div class="sidebar-section">
+      <div class="section-label">Crisis Help</div>
+      <a class="resource-link" href="tel:988">🆘 988 — Crisis Lifeline (USA)</a>
+      <a class="resource-link" href="https://www.iasp.info/resources/Crisis_Centres/" target="_blank">🔗 Worldwide Crisis Centres</a>
+    </div>
+  </aside>
+
+  <!-- ══════════════ MAIN AREA ══════════════ -->
+
+  <!-- ── CHAT VIEW ── -->
+  <main id="view-chat" class="main-panel active" aria-label="Chat">
+    <div id="chat-header">
+      <div class="avatar-wrap">
+        <div class="avatar" id="avatar-icon">🌱</div>
+        <div>
+          <div class="header-name">MindCompanion++</div>
+          <div class="header-status">
+            <span class="status-dot"></span>
+            <span id="personality-label">Calm mode</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="sentiment-badge" id="sentiment-badge">😐 Neutral</div>
+        <select class="personality-select" id="personality-select" title="AI Mode" aria-label="AI mode">
+          <option value="calm">🌿 Calm</option>
+          <option value="motivational">⚡ Motivational</option>
+          <option value="analytical">🔬 Analytical</option>
+          <option value="friendly">😊 Friendly</option>
+          <option value="cbt">🧠 CBT</option>
+          <option value="mindfulness">🧘 Mindfulness</option>
+        </select>
+        <select class="personality-select" id="chat-lang-select" title="Chat language" aria-label="Chat language">
+          <option value="auto">🌐 Auto-detect</option>
+          <option value="en">🇬🇧 English</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="es">🇪🇸 Español</option>
+          <option value="ar">🇸🇦 العربية</option>
+          <option value="de">🇩🇪 Deutsch</option>
+          <option value="pt">🇧🇷 Português</option>
+          <option value="zh">🇨🇳 中文</option>
+        </select>
+        <button class="theme-btn" id="theme-btn" title="Toggle theme" aria-label="Toggle theme">🌙</button>
+        <span class="header-username" id="header-username"></span>
+        <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+      </div>
+    </div>
+
+    <div id="messages">
+      <div class="msg bot">
+        <div class="bubble">Hello! I'm MindCompanion++, your intelligent emotional support companion. I detect your emotions, learn your patterns, and support you proactively. How are you feeling today? 💚</div>
+        <div class="msg-meta">Now</div>
+      </div>
+    </div>
+
+    <div id="input-area">
+      <button id="mic-btn" title="Click to speak" aria-label="Microphone">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 1a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4zm-1 17.93V21h2v-2.07A8 8 0 0 0 20 11h-2a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93z"/></svg>
+      </button>
+      <textarea id="user-input" placeholder="Speak or type how you feel... (any language)" rows="1" aria-label="Message"></textarea>
+      <button id="tts-btn" title="Toggle voice output" aria-label="Voice output">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+      </button>
+      <button id="send-btn" title="Send" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="white" width="17" height="17"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+      </button>
+    </div>
+    <div id="voice-status" aria-live="polite"></div>
+  </main>
+
+  <!-- ── JOURNAL VIEW ── -->
+  <section id="view-journal" class="main-panel" aria-label="Journal">
+    <div class="panel-header">
+      <button class="icon-btn" onclick="showView('chat')" title="Back to chat" aria-label="Back">←</button>
+      <h2>📓 Daily Journal</h2>
+    </div>
+    <div class="panel-body">
+      <!-- New entry form -->
+      <div class="journal-form-card">
+        <h3 id="journal-form-title">✏️ New Entry</h3>
+        <div class="form-field">
+          <label>Title</label>
+          <input id="j-title" type="text" placeholder="Entry title (optional)"/>
+        </div>
+        <div class="form-row">
+          <div class="form-field" style="flex:1">
+            <label>Mood</label>
+            <select id="j-mood">
+              <option value="neutral">😐 Neutral</option>
+              <option value="happy">😊 Happy</option>
+              <option value="calm">😌 Calm</option>
+              <option value="sad">😢 Sad</option>
+              <option value="anxious">😰 Anxious</option>
+              <option value="stressed">😤 Stressed</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Content</label>
+          <textarea id="j-content" placeholder="Write your thoughts freely..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button class="panel-btn panel-btn-primary" onclick="saveJournalEntry()">Save Entry</button>
+          <button class="panel-btn panel-btn-ghost" onclick="cancelJournalEdit()" id="j-cancel-btn" style="display:none">Cancel</button>
+        </div>
+        <div class="panel-success" id="j-success">Entry saved!</div>
+        <div class="panel-error"   id="j-error"></div>
+      </div>
+
+      <!-- Entries list -->
+      <div id="journal-entries-list">
+        <div style="text-align:center;color:var(--gray-600);padding:20px;font-size:13px;">Loading entries...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── REMINDERS VIEW ── -->
+  <section id="view-reminders" class="main-panel" aria-label="Reminders">
+    <div class="panel-header">
+      <button class="icon-btn" onclick="showView('chat')" title="Back to chat" aria-label="Back">←</button>
+      <h2>⏰ Reminders</h2>
+    </div>
+    <div class="panel-body">
+      <div class="notif-note">
+        ℹ️ Reminders are saved to your account. Enable browser notifications below to receive alerts.
+        <br><button class="panel-btn panel-btn-ghost" onclick="requestNotifPermission()" style="margin-top:8px;font-size:12px;padding:5px 12px;">Enable Browser Notifications</button>
+      </div>
+
+      <!-- New reminder form -->
+      <div class="journal-form-card">
+        <h3>➕ New Reminder</h3>
+        <div class="form-row">
+          <div class="form-field" style="flex:2">
+            <label>Label</label>
+            <input id="r-label" type="text" placeholder="e.g. Morning breathing exercise"/>
+          </div>
+          <div class="form-field" style="flex:1">
+            <label>Time</label>
+            <input id="r-time" type="time"/>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Repeat on</label>
+          <div class="day-picker" id="day-picker">
+            <span class="day-pill" data-day="Mon">Mon</span>
+            <span class="day-pill" data-day="Tue">Tue</span>
+            <span class="day-pill" data-day="Wed">Wed</span>
+            <span class="day-pill" data-day="Thu">Thu</span>
+            <span class="day-pill" data-day="Fri">Fri</span>
+            <span class="day-pill" data-day="Sat">Sat</span>
+            <span class="day-pill" data-day="Sun">Sun</span>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="panel-btn panel-btn-primary" onclick="saveReminder()">Save Reminder</button>
+        </div>
+        <div class="panel-success" id="r-success">Reminder saved!</div>
+        <div class="panel-error"   id="r-error"></div>
+      </div>
+
+      <!-- Reminders list -->
+      <div id="reminders-list">
+        <div style="text-align:center;color:var(--gray-600);padding:20px;font-size:13px;">Loading reminders...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PROFILE VIEW ── -->
+  <section id="view-profile" class="main-panel" aria-label="Profile">
+    <div class="panel-header">
+      <button class="icon-btn" onclick="showView('chat')" title="Back to chat" aria-label="Back">←</button>
+      <h2>👤 Profile &amp; Settings</h2>
+    </div>
+    <div class="panel-body">
+      <div class="profile-grid">
+        <!-- Account settings -->
+        <div class="profile-card">
+          <h3>Account Settings</h3>
+          <div class="profile-meta-row" id="profile-meta-row">Loading...</div>
+          <div class="form-field"><label>Display Name</label><input id="p-display" type="text" placeholder="How should we call you?"/></div>
+          <div class="form-field"><label>Bio</label><textarea id="p-bio" placeholder="A short bio..." style="min-height:60px"></textarea></div>
+          <div class="form-field">
+            <label>Preferred Language</label>
+            <select id="p-lang">
+              <option value="en">🇬🇧 English</option>
+              <option value="fr">🇫🇷 Français</option>
+              <option value="es">🇪🇸 Español</option>
+              <option value="ar">🇸🇦 العربية</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button class="panel-btn panel-btn-primary" onclick="saveProfile()">Save Profile</button>
+          </div>
+          <div class="panel-success" id="p-success">Profile saved!</div>
+          <div class="panel-error"   id="p-error"></div>
+        </div>
+
+        <!-- Change password -->
+        <div class="profile-card">
+          <h3>🔑 Change Password</h3>
+          <div class="form-field"><label>Current Password</label><input id="p-cur-pw" type="password"/></div>
+          <div class="form-field"><label>New Password</label><input id="p-new-pw" type="password" placeholder="Min 6 characters"/></div>
+          <div class="form-field"><label>Confirm New Password</label><input id="p-new-pw2" type="password"/></div>
+          <div class="form-actions">
+            <button class="panel-btn panel-btn-primary" onclick="changePassword()">Change Password</button>
+          </div>
+          <div class="panel-success" id="pw-success">Password changed!</div>
+          <div class="panel-error"   id="pw-error"></div>
+        </div>
+
+        <!-- Export -->
+        <div class="profile-card">
+          <h3>📥 Export Chat History</h3>
+          <p style="font-size:13px;color:var(--gray-600);margin-bottom:12px;">Download a past session as PDF.</p>
+          <div class="form-field">
+            <label>Session</label>
+            <select id="export-session-select"><option value="">Select a session...</option></select>
+          </div>
+          <div class="form-actions">
+            <button class="panel-btn panel-btn-primary" onclick="exportSession()">⬇️ Export PDF</button>
+          </div>
+          <div class="panel-error" id="export-error"></div>
+        </div>
+
+        <!-- AI Profile insights -->
+        <div class="profile-card">
+          <h3>🧬 AI-Learned Profile</h3>
+          <p style="font-size:11px;color:var(--gray-600);margin-bottom:12px;line-height:1.5;">
+            ℹ️ These insights are AI-generated from your conversations. They are indicative, not diagnostic.
+          </p>
+          <div id="ai-profile-insights">Loading...</div>
+          <div class="form-actions" style="margin-top:12px">
+            <button class="panel-btn panel-btn-ghost" onclick="resetAiProfile()">🔄 Reset AI Profile</button>
+          </div>
+        </div>
+
+        <!-- Badges & Milestones -->
+        <div class="profile-card" style="grid-column:1/-1">
+          <h3>🏆 Badges &amp; Milestones</h3>
+          <p style="font-size:11px;color:var(--gray-600);margin-bottom:14px;">Earn badges by using MindCompanion++ consistently.</p>
+          <div id="badges-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;">
+            <div style="text-align:center;color:var(--gray-600);font-size:13px;padding:20px;grid-column:1/-1">Loading badges...</div>
+          </div>
+        </div>
+
+        <!-- Privacy & Data -->
+        <div class="profile-card" style="grid-column:1/-1;border:1px solid var(--pink-mid)">
+          <h3 style="color:var(--pink-mid)">🔒 Privacy &amp; Data</h3>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+            <button class="panel-btn panel-btn-ghost" onclick="exportMyData()" style="font-size:12px">⬇️ Export All My Data (JSON)</button>
+          </div>
+          <details style="margin-top:4px">
+            <summary style="cursor:pointer;font-size:13px;color:var(--pink-mid);font-weight:700">⚠️ Delete Account</summary>
+            <div style="margin-top:12px;padding:14px;background:var(--pink-light);border-radius:var(--radius-md)">
+              <p style="font-size:13px;color:#7B1D3A;margin-bottom:10px;line-height:1.5;">
+                This will permanently delete your account and <strong>all your data</strong> — messages, journal, mood history, goals. This cannot be undone.
+              </p>
+              <div class="form-field">
+                <label style="color:#7B1D3A">Confirm with your password</label>
+                <input id="delete-pw" type="password" placeholder="Your current password"/>
+              </div>
+              <button class="panel-btn" onclick="deleteAccount()"
+                style="background:#D4537E;color:white;margin-top:4px">
+                🗑️ Permanently Delete My Account
+              </button>
+              <div class="panel-error" id="delete-error" style="margin-top:8px"></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Crisis floating button -->
+<button id="crisis-fab" onclick="openCrisisModal()" title="Crisis Help" aria-label="Crisis Help">🆘</button>
+
+<!-- Crisis modal -->
+<div id="crisis-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9500;align-items:center;justify-content:center;">
+  <div style="background:var(--bg-surface);border-radius:var(--radius-lg);padding:28px;max-width:520px;width:92%;max-height:80vh;overflow-y:auto;box-shadow:var(--shadow-lg);position:relative;">
+    <button onclick="closeCrisisModal()" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:22px;cursor:pointer;color:var(--gray-600);">✕</button>
+    <h2 style="color:#c62828;margin:0 0 6px;font-size:20px;">🆘 Crisis Resources</h2>
+    <p style="color:var(--gray-600);font-size:13px;margin:0 0 18px;">If you're in immediate danger, call emergency services (911, 112, 15, etc.).</p>
+    <div id="crisis-cards-modal">Loading...</div>
+  </div>
+</div>
+
+<!-- ══ ONBOARDING MODAL ══ -->
+<div id="onboarding-overlay" style="display:none" role="dialog" aria-modal="true" aria-labelledby="ob-title">
+  <div id="onboarding-modal">
+
+    <!-- Step 1: Welcome -->
+    <div class="ob-step active" id="ob-step-1">
+      <div class="ob-emoji">🌱</div>
+      <h2 id="ob-title">Welcome to MindCompanion++</h2>
+      <p class="ob-sub">Your intelligent emotional support companion. Before we begin, let's personalise your experience — it only takes 30 seconds.</p>
+      <button class="ob-btn-primary" onclick="obNext(2)">Get Started →</button>
+    </div>
+
+    <!-- Step 2: Name -->
+    <div class="ob-step" id="ob-step-2">
+      <div class="ob-emoji">👋</div>
+      <h2>What should we call you?</h2>
+      <p class="ob-sub">This is how MindCompanion++ will address you in conversations.</p>
+      <input id="ob-name" type="text" class="ob-input" placeholder="Your first name or nickname" maxlength="40" autocomplete="given-name"/>
+      <div class="ob-nav">
+        <button class="ob-btn-ghost" onclick="obNext(1)">← Back</button>
+        <button class="ob-btn-primary" onclick="obNext(3)">Next →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Reason -->
+    <div class="ob-step" id="ob-step-3">
+      <div class="ob-emoji">💭</div>
+      <h2>What brings you here?</h2>
+      <p class="ob-sub">Select everything that applies. This helps the AI tailor its support style.</p>
+      <div class="ob-chips" id="ob-reasons">
+        <span class="ob-chip" data-val="stress">😰 Managing stress</span>
+        <span class="ob-chip" data-val="anxiety">😟 Anxiety</span>
+        <span class="ob-chip" data-val="sadness">😢 Feeling low</span>
+        <span class="ob-chip" data-val="sleep">😴 Sleep issues</span>
+        <span class="ob-chip" data-val="work">💼 Work pressure</span>
+        <span class="ob-chip" data-val="relationships">❤️ Relationships</span>
+        <span class="ob-chip" data-val="self-growth">🌱 Self-growth</span>
+        <span class="ob-chip" data-val="curiosity">🔍 Just exploring</span>
+      </div>
+      <div class="ob-nav">
+        <button class="ob-btn-ghost" onclick="obNext(2)">← Back</button>
+        <button class="ob-btn-primary" onclick="obNext(4)">Next →</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Language -->
+    <div class="ob-step" id="ob-step-4">
+      <div class="ob-emoji">🌐</div>
+      <h2>Preferred chat language?</h2>
+      <p class="ob-sub">MindCompanion++ can respond in any language. You can always change this later.</p>
+      <div class="ob-chips" id="ob-langs">
+        <span class="ob-chip selected" data-val="auto">🌐 Auto-detect</span>
+        <span class="ob-chip" data-val="en">🇬🇧 English</span>
+        <span class="ob-chip" data-val="fr">🇫🇷 Français</span>
+        <span class="ob-chip" data-val="es">🇪🇸 Español</span>
+        <span class="ob-chip" data-val="ar">🇸🇦 العربية</span>
+        <span class="ob-chip" data-val="de">🇩🇪 Deutsch</span>
+        <span class="ob-chip" data-val="pt">🇧🇷 Português</span>
+        <span class="ob-chip" data-val="zh">🇨🇳 中文</span>
+      </div>
+      <div class="ob-nav">
+        <button class="ob-btn-ghost" onclick="obNext(3)">← Back</button>
+        <button class="ob-btn-primary" onclick="obNext(5)">Next →</button>
+      </div>
+    </div>
+
+    <!-- Step 5: Done -->
+    <div class="ob-step" id="ob-step-5">
+      <div class="ob-emoji">✅</div>
+      <h2>You're all set!</h2>
+      <p class="ob-sub" id="ob-done-msg">MindCompanion++ is ready to support you. Remember: this is a safe, confidential space.</p>
+      <div class="ob-disclaimer">
+        ℹ️ MindCompanion++ is an AI companion, not a licensed therapist. In a crisis, please contact a professional or call a crisis line.
+      </div>
+      <button class="ob-btn-primary" id="ob-finish-btn" onclick="obFinish()">Start Chatting 💚</button>
+    </div>
+
+    <!-- Progress dots -->
+    <div class="ob-dots">
+      <span class="ob-dot active" id="ob-dot-1"></span>
+      <span class="ob-dot" id="ob-dot-2"></span>
+      <span class="ob-dot" id="ob-dot-3"></span>
+      <span class="ob-dot" id="ob-dot-4"></span>
+      <span class="ob-dot" id="ob-dot-5"></span>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/chat.js"></script>
+<script src="/static/js/app.js"></script>
+<script src="/static/js/onboarding.js"></script>
+<script src="/static/js/checkin.js"></script>
+</body>
+</html>

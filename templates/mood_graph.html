@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>MindCompanion++ — Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <link rel="stylesheet" href="/static/css/dashboard.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="dashboard-wrap">
+
+  <!-- Header -->
+  <div class="dash-header">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🌱</div>
+      <span class="logo-text">MindCompanion++</span>
+    </div>
+    <div class="dash-nav">
+      <span class="dash-username" id="dash-username"></span>
+      <a href="/" class="dash-link">🏠 Home</a>
+      <a href="/" class="dash-link">💬 Chat</a>
+      <button class="dash-theme-btn" id="dash-theme-btn" title="Toggle theme">🌙</button>
+      <button onclick="doLogout()" class="dash-logout">Sign Out</button>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="period-btn active" onclick="showTab('overview', this)">📊 Overview</button>
+    <button class="period-btn" onclick="showTab('insights', this)">🔮 AI Insights</button>
+    <button class="period-btn" onclick="showTab('heatmap', this)">🗓 Heatmap</button>
+    <button class="period-btn" onclick="showTab('report', this)">📋 Weekly Report</button>
+    <button class="period-btn" onclick="showTab('goals', this)">🎯 Goals</button>
+    <button class="period-btn" onclick="showTab('journal-intel', this)">🧠 Journal AI</button>
+    <button class="period-btn" onclick="showTab('profile', this)">🧬 AI Profile</button>
+  </div>
+
+  <!-- ══ TAB: Overview ══ -->
+  <div id="tab-overview">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Sessions</div>
+        <div class="stat-value" id="stat-sessions">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Dominant Mood</div>
+        <div class="stat-value" id="stat-mood">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Stress</div>
+        <div class="stat-value" id="stat-stress" style="color:#D4537E">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Streak 🔥</div>
+        <div class="stat-value" id="stat-streak" style="color:#FF5722">—</div>
+        <div class="stat-sub">consecutive days</div>
+      </div>
+    </div>
+
+    <!-- Trend card -->
+    <div class="trend-card" id="trend-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">AI Analysis — Emotional Trends</div>
+          <div class="chart-subtitle">Based on the last 14 days</div>
+        </div>
+        <span style="font-size:11px;opacity:0.6">Hybrid Predictive Engine</span>
+      </div>
+      <div class="trend-grid">
+        <div class="trend-item">
+          <div class="trend-item-label">Risk Score</div>
+          <div class="trend-item-value" id="trend-risk">—</div>
+        </div>
+        <div class="trend-item">
+          <div class="trend-item-label">Dominant Emotion</div>
+          <div class="trend-item-value" id="trend-dominant">—</div>
+        </div>
+        <div class="trend-item">
+          <div class="trend-item-label">Tomorrow's Prediction</div>
+          <div class="trend-item-value" id="trend-predict">—</div>
+          <div class="trend-item-sub" id="trend-message">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mood chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Mood History</div>
+          <div class="chart-subtitle">Daily emotional scores</div>
+        </div>
+        <div class="period-btns">
+          <button class="period-btn active" onclick="loadChart(7,this)">7d</button>
+          <button class="period-btn" onclick="loadChart(14,this)">14d</button>
+          <button class="period-btn" onclick="loadChart(30,this)">30d</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="moodChart"></canvas></div>
+      <div class="chart-legend">
+        <span class="legend-dot" style="background:#D4537E"></span> Stress &nbsp;
+        <span class="legend-dot" style="background:#7C4DCC"></span> Calm &nbsp;
+        <span class="legend-dot" style="background:#378ADD"></span> Sadness
+      </div>
+    </div>
+
+    <!-- Sessions -->
+    <div class="chart-card">
+      <div class="chart-header"><div class="chart-title">Session History</div></div>
+      <div id="sessions-list" class="sessions-list"><div class="empty-msg">Loading...</div></div>
+    </div>
+  </div>
+
+
+  <!-- ══ TAB: AI Insights (Predictive + Explainable + Interventions) ══ -->
+  <div id="tab-insights" style="display:none">
+
+    <!-- Early warnings -->
+    <div id="insight-warnings" style="display:flex;flex-direction:column;gap:10px;margin-bottom:4px"></div>
+
+    <!-- Risk scores grid -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">🔮 Predictive Risk Analysis</div>
+          <div class="chart-subtitle">AI-computed risk scores based on your last 14 days · <span id="insight-confidence"></span></div>
+        </div>
+        <button class="period-btn" onclick="loadInsights()" style="font-size:11px">↻ Refresh</button>
+      </div>
+      <div class="insight-risk-grid" id="insight-risk-grid">
+        <div class="empty-msg">Loading predictions...</div>
+      </div>
+    </div>
+
+    <!-- Explanations -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">🔍 Why These Predictions?</div>
+          <div class="chart-subtitle">Feature-importance breakdown — what drove each risk score</div>
+        </div>
+        <select id="explain-select" class="period-btn" onchange="renderExplanation()" style="cursor:pointer">
+          <option value="burnout">Burnout</option>
+          <option value="relapse">Emotional Decline</option>
+          <option value="anxiety">Anxiety</option>
+          <option value="loneliness">Loneliness</option>
+        </select>
+      </div>
+      <div id="explanation-panel">
+        <div class="empty-msg">Select a risk type above</div>
+      </div>
+    </div>
+
+    <!-- Stability & Resilience -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">📐 Mood Stability &amp; Resilience</div>
+        <div class="chart-subtitle">How consistent and how quickly you recover</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px">
+        <div>
+          <div style="font-size:11px;color:var(--gray-600);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Mood Stability</div>
+          <div style="font-size:36px;font-weight:800;color:var(--lavender)" id="stability-score">—</div>
+          <div style="font-size:11px;color:var(--gray-600);margin-top:4px">out of 100 · higher = more consistent</div>
+          <div class="goal-item-bar-wrap" style="margin-top:10px"><div class="goal-item-bar" id="stability-bar" style="width:0%"></div></div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--gray-600);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Resilience Score</div>
+          <div style="font-size:36px;font-weight:800;color:var(--teal-mid)" id="resilience-score">—</div>
+          <div style="font-size:11px;color:var(--gray-600);margin-top:4px">out of 100 · higher = recovers faster</div>
+          <div class="goal-item-bar-wrap" style="margin-top:10px"><div class="goal-item-bar" id="resilience-bar" style="width:0%;background:linear-gradient(90deg,var(--teal-mid),#4ECBA0)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Personalized interventions -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">💊 Personalized Interventions</div>
+          <div class="chart-subtitle">Ranked by urgency · each includes clinical rationale</div>
+        </div>
+      </div>
+      <div id="interventions-panel">
+        <div class="empty-msg">Loading interventions...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ TAB: Heatmap ══ -->
+  <div id="tab-heatmap" style="display:none">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">🗓 Emotion Heatmap</div>
+          <div class="chart-subtitle">Activity and stress level over the year</div>
+        </div>
+        <div class="period-btns">
+          <button class="period-btn active" onclick="setHeatmapMode('calm', this)">Calm</button>
+          <button class="period-btn" onclick="setHeatmapMode('stress', this)">Stress</button>
+        </div>
+      </div>
+      <div class="heatmap-months" id="heatmap-months"></div>
+      <div class="heatmap-wrap">
+        <div class="heatmap-grid" id="heatmap-grid"></div>
+      </div>
+      <div class="heatmap-legend">
+        <span>Less</span>
+        <div class="heatmap-legend-cell" style="background:var(--gray-200)"></div>
+        <div class="heatmap-legend-cell" style="background:#C8E6C9"></div>
+        <div class="heatmap-legend-cell" style="background:#81C784"></div>
+        <div class="heatmap-legend-cell" style="background:#4CAF50"></div>
+        <div class="heatmap-legend-cell" style="background:#2E7D32"></div>
+        <span>More</span>
+      </div>
+      <div id="heatmap-tooltip" style="font-size:12px;color:var(--gray-600);margin-top:8px;min-height:18px;"></div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: Weekly Report ══ -->
+  <div id="tab-report" style="display:none">
+    <div class="report-card">
+      <div class="report-header">
+        <div>
+          <div class="chart-title">📋 Weekly Mental Health Report</div>
+          <div class="chart-subtitle" id="report-period">Week of ...</div>
+        </div>
+        <span class="report-badge" id="report-badge">Generating...</span>
+      </div>
+      <div class="report-grid" id="report-grid">
+        <div class="report-item">
+          <div class="report-item-label">Avg Stress</div>
+          <div class="report-item-value" id="rpt-stress">—</div>
+          <div class="report-item-sub" id="rpt-stress-sub">—</div>
+        </div>
+        <div class="report-item">
+          <div class="report-item-label">Avg Calm</div>
+          <div class="report-item-value" id="rpt-calm">—</div>
+          <div class="report-item-sub" id="rpt-calm-sub">—</div>
+        </div>
+        <div class="report-item">
+          <div class="report-item-label">Best Day</div>
+          <div class="report-item-value" id="rpt-best">—</div>
+          <div class="report-item-sub" id="rpt-best-sub">Highest calm</div>
+        </div>
+        <div class="report-item">
+          <div class="report-item-label">Difficult Day</div>
+          <div class="report-item-value" id="rpt-worst">—</div>
+          <div class="report-item-sub" id="rpt-worst-sub">Highest stress</div>
+        </div>
+      </div>
+      <div class="report-insight" id="report-insight">
+        <strong>🤖 AI Analysis:</strong> <span id="report-insight-text">Loading analysis...</span>
+      </div>
+    </div>
+    <div class="chart-card" style="margin-top:0">
+      <div class="chart-header"><div class="chart-title">This Week's Evolution</div></div>
+      <div class="chart-wrap"><canvas id="weekChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: Journal AI Intelligence ══ -->
+  <div id="tab-journal-intel" style="display:none">
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">🧠 Journal Intelligence</div>
+          <div class="chart-subtitle">AI-powered analysis of your journal entries</div>
+        </div>
+        <button class="period-btn" onclick="loadJournalIntel()" style="font-size:11px">↻ Refresh</button>
+      </div>
+
+      <!-- AI Summary -->
+      <div style="background:var(--lavender-pale);border-radius:var(--radius-md);padding:16px;margin-bottom:16px;border-left:4px solid var(--lavender)">
+        <div style="font-size:10px;font-weight:700;color:var(--lavender);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">🤖 AI Summary</div>
+        <div id="ji-summary" style="font-size:13px;color:var(--gray-900);line-height:1.65">Loading...</div>
+      </div>
+
+      <!-- Detected triggers + positive moments -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px">
+        <div style="background:var(--gray-100);border-radius:var(--radius-md);padding:14px">
+          <div style="font-size:10px;font-weight:700;color:#993C1D;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">⚡ Recurring Triggers</div>
+          <div id="ji-triggers" style="font-size:13px;color:var(--gray-900)">—</div>
+        </div>
+        <div style="background:var(--gray-100);border-radius:var(--radius-md);padding:14px">
+          <div style="font-size:10px;font-weight:700;color:var(--teal-dark);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">✨ Positive Moments</div>
+          <div id="ji-positive" style="font-size:13px;color:var(--gray-900)">—</div>
+        </div>
+      </div>
+
+      <div style="font-size:11px;color:var(--gray-600);text-align:center" id="ji-count"></div>
+    </div>
+
+    <!-- Behavioral Analysis -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">🔬 Behavioral Analysis</div>
+          <div class="chart-subtitle">Usage patterns and emotional signals from your activity</div>
+        </div>
+      </div>
+      <div id="behavioral-panel">
+        <div class="empty-msg">Loading behavioral analysis...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ TAB: Goals ══ -->
+  <div id="tab-goals" style="display:none">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">🎯 Wellness Goals</div>
+          <div class="chart-subtitle">Set and track your weekly goals</div>
+        </div>
+        <button class="mc-btn mc-btn-primary" onclick="openGoalModal()">+ New Goal</button>
+      </div>
+      <div class="goals-grid" id="goals-grid">
+        <div class="empty-msg" style="grid-column:1/-1">Loading goals...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB: AI Profile ══ -->
+  <div id="tab-profile" style="display:none">
+    <div class="profile-wrap">
+      <!-- Mental insights -->
+      <div class="profile-section">
+        <h3>🧬 AI-Learned Emotional Profile</h3>
+        <div class="disclaimer">
+          ℹ️ These insights are AI-generated from your conversations. They are indicative, not diagnostic. You can reset them at any time.
+        </div>
+        <div style="margin-top:14px" id="mental-insights">
+          <div class="empty-msg">Loading profile...</div>
+        </div>
+      </div>
+
+      <!-- Account settings -->
+      <div>
+        <div class="profile-section" style="margin-bottom:16px">
+          <h3>👤 Account Settings</h3>
+          <div class="profile-field"><label>Display Name</label><input id="p-display" type="text" placeholder="Your name..."/></div>
+          <div class="profile-field"><label>Bio</label><textarea id="p-bio" placeholder="A few words about you..."></textarea></div>
+          <div class="profile-field">
+            <label>Preferred Language</label>
+            <select id="p-lang"><option value="en">🇬🇧 English</option><option value="fr">🇫🇷 Français</option></select>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button class="mc-btn mc-btn-primary" onclick="saveProfile()">Save</button>
+            <button class="mc-btn mc-btn-ghost" onclick="resetMentalProfile()">🔄 Reset AI Profile</button>
+          </div>
+          <div class="mc-success" id="p-success">Profile saved!</div>
+          <div class="mc-error"   id="p-error"></div>
+        </div>
+
+        <div class="profile-section">
+          <h3>🔑 Change Password</h3>
+          <div class="profile-field"><label>Current Password</label><input id="p-cur-pw" type="password"/></div>
+          <div class="profile-field"><label>New Password</label><input id="p-new-pw" type="password"/></div>
+          <div class="profile-field"><label>Confirm</label><input id="p-new-pw2" type="password"/></div>
+          <button class="mc-btn mc-btn-primary" onclick="changePassword()" style="margin-top:4px">Change</button>
+          <div class="mc-success" id="pw-success">Password changed!</div>
+          <div class="mc-error"   id="pw-error"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Goal modal -->
+<div id="goal-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:9000;align-items:center;justify-content:center;">
+  <div style="background:var(--bg-surface);border-radius:var(--radius-lg);padding:24px;width:360px;box-shadow:var(--shadow-lg)">
+    <h3 style="color:var(--lavender);margin-bottom:16px">🎯 New Goal</h3>
+    <div class="profile-field"><label>Title</label><input id="goal-title-input" placeholder="e.g. Reduce stress this week"/></div>
+    <div class="profile-field">
+      <label>Type</label>
+      <select id="goal-type-input">
+        <option value="reduce_stress">📉 Reduce Stress</option>
+        <option value="improve_calm">😌 Improve Calm</option>
+        <option value="reduce_sad">💙 Reduce Sadness</option>
+        <option value="streak">🔥 Maintain Streak</option>
+      </select>
+    </div>
+    <div class="profile-field"><label>Duration (days)</label><input id="goal-target-input" type="number" value="7" min="1" max="30"/></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="mc-btn mc-btn-primary" onclick="saveGoal()">Create</button>
+      <button class="mc-btn mc-btn-ghost" onclick="closeGoalModal()">Cancel</button>
+    </div>
+    <div class="mc-error" id="goal-error"></div>
+  </div>
+</div>
+
+<script src="/static/js/dashboard.js"></script>
+</body>
+</html>

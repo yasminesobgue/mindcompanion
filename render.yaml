@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: mindcompanion-plus
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: bash startup.sh
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false          # set manually in Render dashboard
+      - key: SECRET_KEY
+        generateValue: true  # Render auto-generates a secure random value
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      # Uncomment to use PostgreSQL (Phase 3):
+      - key: DATABASE_URL
+         fromDatabase:
+         name: mindcompanion-db
+         property: connectionString
+    disk:
+      name: mindcompanion-data
+      mountPath: /data
+      sizeGB: 1
+
+# Uncomment for Phase 3 PostgreSQL:
+databases:
+ - name: mindcompanion-db
+   databaseName: mindcompanion
+   user: mindcompanion
